@@ -24,7 +24,7 @@ func Copy(fs afero.Fs, src, dst string) error {
 }
 
 // copyFile is the internal shared implementation.
-func copyFile(srcFS, dstFS afero.Fs, src, dst string) error {
+func copyFile(srcFS, dstFS afero.Fs, src, dst string) (err error) {
 	if err := MkdirAll(dstFS, filepath.Dir(dst), 0o755); err != nil {
 		return err
 	}
@@ -39,7 +39,12 @@ func copyFile(srcFS, dstFS afero.Fs, src, dst string) error {
 	if err != nil {
 		return err
 	}
-	defer dstFile.Close()
+	defer func() {
+		// a write can fail as late as Close
+		if cerr := dstFile.Close(); err == nil {
+			err = cerr
+		}
+	}()
 
 	if _, err := io.Copy(dstFile, srcFile); err != nil {
 		return err

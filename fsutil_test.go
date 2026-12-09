@@ -163,3 +163,37 @@ func TestMkdirAll(t *testing.T) {
 		t.Errorf("a/b/c is not a directory: %v", err)
 	}
 }
+
+var errClose = errors.New("close failed")
+
+// closeFailsFs is a filesystem whose created files fail to close, as one can where a write reaches the disk only
+// then, as over NFS or on a full disk.
+type closeFailsFs struct{ afero.Fs }
+
+func (fsys closeFailsFs) Create(name string) (afero.File, error) {
+	f, err := fsys.Fs.Create(name)
+	if err != nil {
+		return nil, err
+	}
+
+	return closeFailsFile{f}, nil
+}
+
+type closeFailsFile struct{ afero.File }
+
+func (f closeFailsFile) Close() error {
+	_ = f.File.Close()
+
+	return errClose
+}
+
+func TestCopy_CloseError(t *testing.T) {
+	t.Parallel()
+
+	fsys := closeFailsFs{afero.NewMemMapFs()}
+	write(t, fsys, "src.txt", "hello", 0o644)
+
+	if err := fsutil.Copy(fsys, "src.txt", "dst.txt"); !errors.Is(err, errClose) {
+		t.Fatalf("Copy = %v, want %v", err, errClose)
+	}
+}
