@@ -33,13 +33,13 @@ func copyFile(srcFS, dstFS afero.Fs, src, dst string) error {
 	if err != nil {
 		return err
 	}
-	defer srcFile.Close() //nolint:errcheck
+	defer srcFile.Close()
 
 	dstFile, err := dstFS.Create(dst)
 	if err != nil {
 		return err
 	}
-	defer dstFile.Close() //nolint:errcheck
+	defer dstFile.Close()
 
 	if _, err := io.Copy(dstFile, srcFile); err != nil {
 		return err
