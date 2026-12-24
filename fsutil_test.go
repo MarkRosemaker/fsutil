@@ -90,13 +90,41 @@ func TestCopy_MissingSource(t *testing.T) {
 
 	fsys := afero.NewMemMapFs()
 
-	err := fsutil.Copy(fsys, "missing.txt", "dst.txt")
+	err := fsutil.Copy(fsys, "missing.txt", "nested/dst.txt")
 	if !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("got %v, want fs.ErrNotExist", err)
 	}
 
-	if _, err := fsys.Stat("dst.txt"); err == nil {
-		t.Error("created a destination for a source that does not exist")
+	if _, err := fsys.Stat("nested"); err == nil {
+		t.Error("created a directory for a source that does not exist")
+	}
+}
+
+// A directory is not a file to copy, and trying to leaves the destination as it was.
+func TestCopy_Directory(t *testing.T) {
+	t.Parallel()
+
+	for name, fsys := range map[string]afero.Fs{
+		"memory": afero.NewMemMapFs(),
+		"disk":   afero.NewBasePathFs(afero.NewOsFs(), t.TempDir()),
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			if err := fsys.MkdirAll("dir", 0o755); err != nil {
+				t.Fatal(err)
+			}
+
+			write(t, fsys, "dst.txt", "hello", 0o644)
+
+			if err := fsutil.Copy(fsys, "dir", "dst.txt"); !errors.Is(err, fsutil.ErrIsDirectory) {
+				t.Errorf("got %v, want ErrIsDirectory", err)
+			}
+
+			if got := read(t, fsys, "dst.txt"); got != "hello" {
+				t.Errorf("the destination now holds %q", got)
+			}
+		})
 	}
 }
 

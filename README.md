@@ -5,14 +5,7 @@
 
 <h3 align="center">Take a filesystem, not a path.</h3>
 
-<div align="center" id=badges>
-
-
-</div>
-
-
-
-`fsutil` provides file operations written against
+`fsutil` provides file operations for Go, written against
 [`afero.Fs`](https://github.com/spf13/afero) rather than against the real
 filesystem, so the code that calls them can be tested without touching a disk.
 
@@ -59,7 +52,8 @@ if err := fsutil.Copy(afero.NewOsFs(), "api/openapi.json", "build/openapi.json")
 
 The copy creates any missing parent directories, preserves the source file's
 permissions on a best-effort basis, and syncs before returning. Copying a file
-onto itself, which would empty it, fails with `ErrSameFile` instead.
+onto itself, which would empty it, fails with `ErrSameFile` instead, and copying a
+directory with `ErrIsDirectory`.
 
 In a test, the same call runs entirely in memory:
 
@@ -93,15 +87,13 @@ if err := osutil.Copy("api/openapi.json", "build/openapi.json"); err != nil {
 
 ## Used by
 
-The [openapi](https://github.com/MarkRosemaker/openapi) family reaches for
-`osutil` in the generators that build their test fixtures:
-[openapi-flatten](https://github.com/MarkRosemaker/openapi-flatten),
-[openapi-compress](https://github.com/MarkRosemaker/openapi-compress) and
-[openapi-codegen](https://github.com/MarkRosemaker/openapi-codegen).
+[asyncapi-codegen](https://github.com/MarkRosemaker/asyncapi-codegen) reaches for
+`osutil` in the generator that builds its test fixtures.
 
 ## Additional Information
 
 - [**Go Reference**](https://pkg.go.dev/github.com/MarkRosemaker/fsutil): API documentation.
+- [**Roadmap**](docs/roadmap.md): what is planned and not yet done.
 
 ## Contributing
 
