@@ -1,4 +1,5 @@
-// Package fsutil provides utilities for working with afero.Fs (and real OS filesystem via the os subpackage).
+// Package fsutil provides file operations on an afero.Fs, so that the code calling them can be tested without a disk.
+// Its subpackage osutil has the same operations on the real filesystem.
 package fsutil
 
 import (
@@ -14,7 +15,11 @@ import (
 // ErrSameFile is returned when the source and the destination of a copy are one file, which copying would empty.
 var ErrSameFile = errors.New("source and destination are the same file")
 
-// Copy copies a single file within the same filesystem.
+// ErrIsDirectory is returned when the source of a copy is a directory, which is not a file to copy.
+var ErrIsDirectory = errors.New("source is a directory")
+
+// Copy copies a single file within the same filesystem, creating the directories dst is in. An existing dst is
+// replaced, but left as it is where src cannot be copied.
 func Copy(fs afero.Fs, src, dst string) error {
 	if err := sameFile(fs, src, dst); err != nil {
 		return err
@@ -25,15 +30,24 @@ func Copy(fs afero.Fs, src, dst string) error {
 
 // copyFile is the internal shared implementation.
 func copyFile(srcFS, dstFS afero.Fs, src, dst string) (err error) {
-	if err := MkdirAll(dstFS, filepath.Dir(dst), 0o755); err != nil {
-		return err
-	}
-
 	srcFile, err := srcFS.Open(src)
 	if err != nil {
 		return err
 	}
 	defer srcFile.Close()
+
+	fi, err := srcFile.Stat()
+	if err != nil {
+		return err
+	}
+
+	if fi.IsDir() {
+		return fmt.Errorf("copying %s to %s: %w", src, dst, ErrIsDirectory)
+	}
+
+	if err := MkdirAll(dstFS, filepath.Dir(dst), 0o755); err != nil {
+		return err
+	}
 
 	dstFile, err := dstFS.Create(dst)
 	if err != nil {
@@ -51,9 +65,7 @@ func copyFile(srcFS, dstFS afero.Fs, src, dst string) (err error) {
 	}
 
 	// Best-effort permission preservation
-	if fi, err := srcFile.Stat(); err == nil {
-		_ = dstFS.Chmod(dst, fi.Mode().Perm())
-	}
+	_ = dstFS.Chmod(dst, fi.Mode().Perm())
 
 	return dstFile.Sync()
 }
