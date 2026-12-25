@@ -1,7 +1,7 @@
 {
 	"description": "File operations for Go that work on any filesystem you give them, so that code using them can be tested in memory, without touching a disk.",
 	"coverage": 91.2,
-	"devtoolVersion": "v0.0.0-20261224221952-8eef931b102f",
+	"devtoolVersion": "v0.0.0-20261225195334-8162d6163ceb",
 	"reviewed": "2026-12-24T19:54:45Z",
 	"kind": "library",
 	"tools": {
